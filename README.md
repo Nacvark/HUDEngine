@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
-[![Paper](https://img.shields.io/badge/Paper-1.21.4%20–%2026.3-brightgreen.svg)](https://papermc.io/)
+[![Paper](https://img.shields.io/badge/Paper-1.21.4%20–%2026.4-brightgreen.svg)](https://papermc.io/)
 [![bStats](https://img.shields.io/bstats/servers/32968)](https://bstats.org/plugin/bukkit/HUDEngine/32968)
 
 🌎 Choose language: **English (EN)** · [Русский (RU)](README-RU.md)
@@ -25,7 +25,7 @@ resource pack.
 
 ## Plugin features
 
-- **One resource pack for all supported versions.** Clients from Minecraft 1.21.4 to 26.3 pick the
+- **One resource pack for all supported versions.** Clients from Minecraft 1.21.4 to 26.4 pick the
   assets that apply to them automatically.
 - **Easy to use.** A minimal folder structure and little that has to be configured. Everything about
   setting it up is in the documentation, and the open source fills in the implementation details.
@@ -50,7 +50,7 @@ resource pack.
   configurable.
 
 ## Requirements
-Paper or Folia 1.21.4 — 26.3 (Java 21—25).
+Paper 1.21.4 — 26.4, Folia 1.21.4 — 26.3 (Java 21—25).
 No third-party plugins needed.
 
 ## Building a HUD

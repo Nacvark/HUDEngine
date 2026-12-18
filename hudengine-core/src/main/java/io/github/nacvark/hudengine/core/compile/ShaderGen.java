@@ -30,6 +30,9 @@ public final class ShaderGen {
     /** Guard around everything the GUI and see-through variants of the 26.2 shader leave out. */
     private static final String WORLD_ONLY = "#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)";
 
+    /** The same guard from 26.4, where the world variants are the ones that get a define. */
+    private static final String WORLD_ONLY_DEFINE = "#ifdef AFFECTED_BY_FOG_AND_LIGHT";
+
     public static String vertex(ShaderDialect dialect, Encoding.StateTable states,
                                 boolean hideVanillaLevelText) {
         return vertex(dialect, states, hideVanillaLevelText, Encoding.DEFAULT_OFFSET);
@@ -133,6 +136,7 @@ public final class ShaderGen {
         // and the client's fragment shader then reads the wrong values.
         boolean sso = dialect.separateObjects();
         String include = sso ? "#include" : "#moj_import";
+        String worldOnly = dialect.fogAndLightDefine() ? WORLD_ONLY_DEFINE : WORLD_ONLY;
 
         List<String> out = new ArrayList<>();
         out.add("#version " + dialect.glslVersion());
@@ -140,7 +144,7 @@ public final class ShaderGen {
             out.add("#extension GL_ARB_separate_shader_objects : require");
         }
         out.add("");
-        out.add(WORLD_ONLY);
+        out.add(worldOnly);
         out.add(include + " <minecraft:fog.glsl>");
         out.add(include + " <minecraft:sample_lightmap.glsl>");
         out.add("#endif");
@@ -158,12 +162,12 @@ public final class ShaderGen {
         out.add(location(sso, 0) + "in vec3 Position;");
         out.add(location(sso, 1) + "in vec4 Color;");
         out.add(location(sso, 2) + "in vec2 UV0;");
-        out.add(WORLD_ONLY);
+        out.add(worldOnly);
         out.add(location(sso, 3) + "in ivec2 UV2;");
         out.add("#endif");
         out.add("");
 
-        out.add(WORLD_ONLY);
+        out.add(worldOnly);
         out.add("uniform sampler2D Sampler2;");
         out.add(location(sso, 0) + "out float sphericalVertexDistance;");
         out.add(location(sso, 1) + "out float cylindricalVertexDistance;");
@@ -183,7 +187,7 @@ public final class ShaderGen {
         out.add(INDENT + "vec3 pos = Position;");
         out.add(INDENT + "vec2 ui = ceil(2.0 / vec2(ProjMat[0][0], -ProjMat[1][1]));");
         out.add("");
-        out.add(WORLD_ONLY);
+        out.add(worldOnly);
         out.add(INDENT + "vertexColor = Color * sample_lightmap(Sampler2, UV2);");
         out.add("#else");
         out.add(INDENT + "vertexColor = Color;");
@@ -193,7 +197,7 @@ public final class ShaderGen {
         out.addAll(decode(states, hideVanillaLevelText));
         out.add("");
 
-        out.add(WORLD_ONLY);
+        out.add(worldOnly);
         out.add(INDENT + "sphericalVertexDistance = fog_spherical_distance(pos);");
         out.add(INDENT + "cylindricalVertexDistance = fog_cylindrical_distance(pos);");
         out.add("#endif");

@@ -80,8 +80,8 @@ class AssetExportTest {
         }
         List<String> shaders = files.stream().filter(path -> path.endsWith(".vsh")).toList();
 
-        // The merging plugin keeps assets/ and drops the rest, so the one shader there has to be the
-        // right one; the 1.21.4 shader the full pack keeps at its root would not compile on 26.3.
+        // A merging plugin may keep only assets/, so the one shader there has to be the right one;
+        // 26.3 never loads the 1.21.4 shader the full pack keeps at its root, it reads text.vsh.
         assertEquals(List.of("assets/minecraft/shaders/core/text.vsh"), shaders);
         assertTrue(Files.readString(folder.resolve(shaders.get(0)))
                 .contains("GL_ARB_separate_shader_objects"), "the export carries the wrong dialect");

@@ -6,8 +6,8 @@ import java.util.List;
  * The forms the vanilla {@code rendertype_text} shader has taken.
  *
  * HUDEngine replaces that shader, so its output has to match whatever the target client expects
- * to compile. The client has changed it five times in the supported range, and a pack that gets it
- * wrong does not degrade — the shader fails to compile and the HUD does not draw at all.
+ * to compile. The client has changed it six times in the supported range, and a pack that gets it
+ * wrong does not degrade: the client rejects or ignores the shader, and the HUD is not drawn.
  *
  * What actually changed, in order:
  *
@@ -18,6 +18,8 @@ import java.util.List;
  * - 26.2 renamed the shader to {@code text} and split it into preprocessor variants.
  * - 26.3 turned on separate shader objects: every input and output carries an explicit location,
  *   and {@code #moj_import} was replaced by {@code #include}.
+ * - 26.4 dropped the {@code IS_GUI} and {@code IS_SEE_THROUGH} defines. The world variants are
+ *   marked by {@code AFFECTED_BY_FOG_AND_LIGHT} instead.
  *
  * None of that touches the trick the engine relies on: the vertex position still arrives before
  * projection, and {@code ProjMat} is still readable, so a glyph can still be moved back on screen.
@@ -29,16 +31,16 @@ import java.util.List;
 public enum ShaderDialect {
 
     /** 1.21.4 and 1.21.5: plain uniforms, single fog distance. */
-    LEGACY("legacy", 46, 62, 150, false, false, false, "rendertype_text"),
+    LEGACY("legacy", 46, 62, 150, false, false, false, false, "rendertype_text"),
 
     /** 1.21.6 to 1.21.8: uniform blocks and split fog, still GLSL 150. */
-    UNIFORM_BLOCKS_150("ubo150", 63, 68, 150, true, false, false, "rendertype_text"),
+    UNIFORM_BLOCKS_150("ubo150", 63, 68, 150, true, false, false, false, "rendertype_text"),
 
     /** 1.21.9 to 1.21.11: the same, raised to GLSL 330. */
-    UNIFORM_BLOCKS_330("ubo330", 69, 83, 330, true, false, false, "rendertype_text"),
+    UNIFORM_BLOCKS_330("ubo330", 69, 83, 330, true, false, false, false, "rendertype_text"),
 
     /** 26.1: adds the lightmap sampling helper. */
-    LIGHTMAP_HELPER("lightmap", 84, 87, 330, true, true, false, "rendertype_text"),
+    LIGHTMAP_HELPER("lightmap", 84, 87, 330, true, true, false, false, "rendertype_text"),
 
     /**
      * 26.2: the shader was renamed and split into preprocessor variants.
@@ -48,21 +50,31 @@ public enum ShaderDialect {
      * a replacement has to reproduce those guards or it will not compile in every variant the
      * client builds. The HUD itself is GUI text.
      */
-    TEXT_VARIANTS("text", 88, 96, 330, true, true, false, "text"),
+    TEXT_VARIANTS("text", 88, 96, 330, true, true, false, false, "text"),
 
     /**
-     * 26.3 and newer: the 26.2 shader with separate shader objects enabled.
+     * 26.3: the 26.2 shader with separate shader objects enabled.
      *
      * The client's fragment shader reads its inputs by location, so a replacement vertex shader has
      * to write the same outputs at the same locations or the two stages no longer link.
      */
-    SEPARATE_OBJECTS("sso", 97, 99, 330, true, true, true, "text");
+    SEPARATE_OBJECTS("sso", 97, 99, 330, true, true, true, false, "text"),
+
+    /**
+     * 26.4 and 26.4.1: the 26.3 shader with the world variants marked by
+     * {@code AFFECTED_BY_FOG_AND_LIGHT}.
+     *
+     * {@code IS_GUI} and {@code IS_SEE_THROUGH} are no longer defined, so the 26.3 guard is true in
+     * every variant. It then declares {@code UV2} and {@code Sampler2} in the GUI pipeline, which
+     * provides neither, and the client refuses the shader.
+     */
+    FOG_AND_LIGHT_DEFINE("foglight", 100, 104, 330, true, true, true, true, "text");
 
     /** Lowest pack format the engine supports at all. */
     public static final int MIN_PACK_FORMAT = 46;
 
     /** Highest pack format the ranges below cover. */
-    public static final int MAX_PACK_FORMAT = 99;
+    public static final int MAX_PACK_FORMAT = 104;
 
     private final String id;
     private final int minFormat;
@@ -71,11 +83,12 @@ public enum ShaderDialect {
     private final boolean uniformBlocks;
     private final boolean lightmapHelper;
     private final boolean separateObjects;
+    private final boolean fogAndLightDefine;
     private final String shaderName;
 
     ShaderDialect(String id, int minFormat, int maxFormat, int glslVersion,
                   boolean uniformBlocks, boolean lightmapHelper, boolean separateObjects,
-                  String shaderName) {
+                  boolean fogAndLightDefine, String shaderName) {
         this.id = id;
         this.minFormat = minFormat;
         this.maxFormat = maxFormat;
@@ -83,6 +96,7 @@ public enum ShaderDialect {
         this.uniformBlocks = uniformBlocks;
         this.lightmapHelper = lightmapHelper;
         this.separateObjects = separateObjects;
+        this.fogAndLightDefine = fogAndLightDefine;
         this.shaderName = shaderName;
     }
 
@@ -137,6 +151,15 @@ public enum ShaderDialect {
         return separateObjects;
     }
 
+    /**
+     * True when the world variants are the ones marked by a define,
+     * {@code AFFECTED_BY_FOG_AND_LIGHT}, rather than the GUI and see-through ones by
+     * {@code IS_GUI} and {@code IS_SEE_THROUGH}.
+     */
+    public boolean fogAndLightDefine() {
+        return fogAndLightDefine;
+    }
+
     public boolean covers(int packFormat) {
         return packFormat >= minFormat && packFormat <= maxFormat;
     }
@@ -156,14 +179,16 @@ public enum ShaderDialect {
     /**
      * The dialect a client on this Minecraft version needs, for when only the version is known.
      *
-     * Used when the pack is exported for another plugin to merge. Those plugins take the files under
-     * {@code assets/} and leave the overlays behind, so the export has to carry the one shader the
-     * server's own version needs at the root.
+     * Used when the pack is exported for another plugin to merge. Not every such plugin carries the
+     * overlays over, so the export puts the one shader the server's own version needs at the root.
      */
     public static ShaderDialect forMinecraftVersion(String version) {
         int[] v = parseVersion(version);
         if (v == null) {
             return values()[values().length - 1];
+        }
+        if (atLeast(v, 26, 4)) {
+            return FOG_AND_LIGHT_DEFINE;
         }
         if (atLeast(v, 26, 3)) {
             return SEPARATE_OBJECTS;

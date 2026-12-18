@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
-[![Paper](https://img.shields.io/badge/Paper-1.21.4%20–%2026.3-brightgreen.svg)](https://papermc.io/)
+[![Paper](https://img.shields.io/badge/Paper-1.21.4%20–%2026.4-brightgreen.svg)](https://papermc.io/)
 [![bStats](https://img.shields.io/bstats/servers/32968)](https://bstats.org/plugin/bukkit/HUDEngine/32968)
 
 🌎 Choose language: [English (EN)](README.md) · **Русский (RU)**
@@ -25,7 +25,7 @@ HUD-интерфейс без сторонних модификаций клие
 
 ## Преимущества плагина
 
-- **Один пак на все версии.** Клиенты Minecraft с 1.21.4 по 26.3 сами выбирают подходящие им ассеты.
+- **Один пак на все версии.** Клиенты Minecraft с 1.21.4 по 26.4 сами выбирают подходящие им ассеты.
 - **Простота использования.** Минимум папок и обязательных настроек. Вся информация по настройке
   описана в документации, а открытый код даст дополнительные разъяснения.
 - **Оптимизация.** HUD пересобирается только для тех игроков, у кого он включён. Отрисовка
@@ -51,7 +51,7 @@ HUD-интерфейс без сторонних модификаций клие
   сообщения о загрузке и обязательность (кикает ли за отказ) полностью настраиваются.
 
 ## Требования
-Paper или Folia 1.21.4 — 26.3 (Java 21—25).
+Paper 1.21.4 — 26.4, Folia 1.21.4 — 26.3 (Java 21—25).
 Никаких сторонних плагинов не нужно.
 
 ## Создание худа

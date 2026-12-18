@@ -35,6 +35,9 @@ public final class HudEnginePlugin extends JavaPlugin {
 
     private static final String PACK_NAME = "HUDEngine.zip";
 
+    /** The max-format 1.0 and 1.1 wrote into config.yml as their default. */
+    private static final int FORMER_DEFAULT_MAX_FORMAT = 99;
+
     private PluginLogger log;
     private Messages messages;
     private ValueRegistry values;
@@ -266,7 +269,7 @@ public final class HudEnginePlugin extends JavaPlugin {
                 config.getString("pack.boss-bar-color", defaults.bossBarColor()),
                 config.getString("pack.description", defaults.packDescription()),
                 config.getInt("pack.min-format", defaults.minPackFormat()),
-                config.getInt("pack.max-format", defaults.maxPackFormat()),
+                maxPackFormat(config, defaults.maxPackFormat()),
                 config.getString("pack.extra-chars", defaults.extraChars()),
                 hiddenVanillaElements(config),
                 bossBarLine(config, defaults));
@@ -339,6 +342,18 @@ public final class HudEnginePlugin extends JavaPlugin {
             return defaults.bossBarLine();
         }
         return line;
+    }
+
+    /**
+     * The newest pack format the pack declares, with the value 1.0 and 1.1 shipped read as the
+     * current default.
+     *
+     * Those releases wrote {@code max-format: 99} into config.yml, and the file is never updated
+     * afterwards. Taken literally, it keeps 26.4 clients out of the overlay they need.
+     */
+    static int maxPackFormat(FileConfiguration config, int current) {
+        int configured = config.getInt("pack.max-format", current);
+        return configured == FORMER_DEFAULT_MAX_FORMAT ? current : configured;
     }
 
     /**

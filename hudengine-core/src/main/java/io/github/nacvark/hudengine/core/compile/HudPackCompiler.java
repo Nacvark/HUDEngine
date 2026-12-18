@@ -145,7 +145,7 @@ public final class HudPackCompiler {
      * A second copy of the assets, for a plugin that merges them into a pack of its own.
      *
      * @param folder  where {@code assets/} is written
-     * @param dialect the one shader version to put at the root, since mergers drop the overlays
+     * @param dialect the one shader version to put at the root, for mergers that drop the overlays
      */
     public record Export(Path folder, ShaderDialect dialect) {
     }
@@ -309,8 +309,8 @@ public final class HudPackCompiler {
     /**
      * Writes the merge copy: every asset, with the root shader swapped for the one the export targets.
      *
-     * Overlays and pack.mcmeta are left out: the merging plugin writes its own pack.mcmeta, which
-     * does not list the overlays.
+     * Overlays and pack.mcmeta are left out, so the copy works whether or not the merging plugin
+     * carries overlays over.
      */
     private static void writeExport(PackBuilder pack, Export export, Options options,
                                     Encoding.StateTable states, List<String> report,

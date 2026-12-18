@@ -16,7 +16,7 @@ import java.util.Locale;
  * nine-slice metadata, and a fully transparent texture draws nothing whatever size it is stretched
  * to, so one small texture serves every path and no per-version size table has to be maintained.
  *
- * The paths themselves were checked against 1.21.4 and 26.1 and are identical in both.
+ * The paths themselves were checked against 1.21.4, 26.1 and 26.4 and are identical in all three.
  */
 public enum VanillaHud {
 

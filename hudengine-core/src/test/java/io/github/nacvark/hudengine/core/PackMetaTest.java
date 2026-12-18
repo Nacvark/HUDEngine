@@ -80,4 +80,15 @@ class PackMetaTest {
         // which is exactly the failure that made the HUD vanish on 1.21.11 and 26.x.
         assertTrue(meta.contains("\"formats\""), meta);
     }
+
+    @Test
+    void theDefaultRangeGivesTheNewestClientsTheirOverlay(@TempDir Path out) throws IOException {
+        HudPackCompiler.Options defaults = HudPackCompiler.Options.defaults();
+        String meta = mcmeta(out, defaults.minPackFormat(), defaults.maxPackFormat());
+
+        // 26.4 and 26.4.1 are pack format 104. An overlay stopping short of it leaves them on the
+        // root shader, which they never load, and the HUD is missing.
+        assertTrue(meta.contains("\"min_format\":100,\"max_format\":104,\"directory\":\"overlay_foglight\""),
+                meta);
+    }
 }

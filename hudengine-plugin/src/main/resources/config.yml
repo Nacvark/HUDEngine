@@ -120,16 +120,19 @@ pack:
   # One archive serves every version in the range: the shader for the oldest
   # format sits at the pack root and newer ones are added as overlays, which
   # the client picks between on its own. Leave these alone unless you have a
-  # reason to narrow the range.
+  # reason to narrow the range. While they stay commented out, the range covers
+  # every version the installed plugin supports.
   #
   # Диапазон форматов ресурспака, которые заявляет собранный пак.
   # 46 - это 1.21.4, самый старый поддерживаемый клиент, на котором движок рисует корректно.
   #
   # Один архив обслуживает все версии диапазона: шейдер для самого старого
   # формата лежит в корне пака, для более новых добавляются оверлеи, между
-  # которыми клиент выбирает сам. Лучше оставить по умолчанию.
-  min-format: 46
-  max-format: 99
+  # которыми клиент выбирает сам. Лучше оставить по умолчанию. Пока эти строки
+  # закомментированы, пак охватывает все версии, которые поддерживает установленный
+  # плагин.
+  # min-format: 46
+  # max-format: 104
 
   # The boss bar colour the HUD rides on. The pack makes this colour's sprites
   # transparent, so pick one no other plugin uses for a real boss bar.
@@ -171,18 +174,18 @@ pack:
 
   # A second copy of the assets for plugins that build their own resource pack from
   # other plugins' files, such as ItemsAdder. Empty means off. Only assets/ is
-  # written, with the shader for this server's Minecraft version, since those
-  # plugins drop the per-version overlays. Files written by an earlier export are
-  # removed; nothing else in the folder is touched.
+  # written, with the shader for this server's Minecraft version, since not every
+  # such plugin keeps the per-version overlays. Files written by an earlier export
+  # are removed; nothing else in the folder is touched.
   #
   # For ItemsAdder: plugins/ItemsAdder/contents/hudengine/resourcepack, then
   # resource-pack.delivery: none, and run /iazip after every reload.
   #
   # Вторая копия ассетов для плагинов, которые собирают собственный ресурспак из
   # файлов других плагинов, например ItemsAdder. Пусто - выключено. Пишется только
-  # assets/ с шейдером под версию Minecraft этого сервера, потому что такие плагины
-  # отбрасывают оверлеи под разные версии. Файлы прошлого экспорта удаляются,
-  # остальное содержимое папки не трогается.
+  # assets/ с шейдером под версию Minecraft этого сервера, потому что не каждый
+  # такой плагин сохраняет оверлеи под разные версии. Файлы прошлого экспорта
+  # удаляются, остальное содержимое папки не трогается.
   #
   # Для ItemsAdder: plugins/ItemsAdder/contents/hudengine/resourcepack, затем
   # resource-pack.delivery: none и /iazip после каждой перезагрузки.

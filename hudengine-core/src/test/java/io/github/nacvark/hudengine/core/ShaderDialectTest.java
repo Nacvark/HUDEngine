@@ -7,7 +7,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -139,6 +142,7 @@ class ShaderDialectTest {
         assertEquals(ShaderDialect.LIGHTMAP_HELPER, ShaderDialect.forPackFormat(84));    // 26.1
         assertEquals(ShaderDialect.TEXT_VARIANTS, ShaderDialect.forPackFormat(88));      // 26.2
         assertEquals(ShaderDialect.SEPARATE_OBJECTS, ShaderDialect.forPackFormat(97));   // 26.3
+        assertEquals(ShaderDialect.FOG_AND_LIGHT_DEFINE, ShaderDialect.forPackFormat(104)); // 26.4, 26.4.1
     }
 
     @Test
@@ -153,6 +157,8 @@ class ShaderDialectTest {
         assertEquals(ShaderDialect.LIGHTMAP_HELPER, ShaderDialect.forMinecraftVersion("26.1.2"));
         assertEquals(ShaderDialect.TEXT_VARIANTS, ShaderDialect.forMinecraftVersion("26.2"));
         assertEquals(ShaderDialect.SEPARATE_OBJECTS, ShaderDialect.forMinecraftVersion("26.3"));
+        assertEquals(ShaderDialect.FOG_AND_LIGHT_DEFINE, ShaderDialect.forMinecraftVersion("26.4"));
+        assertEquals(ShaderDialect.FOG_AND_LIGHT_DEFINE, ShaderDialect.forMinecraftVersion("26.4.1"));
         // Numbers compare as numbers: 1.21.11 is newer than 1.21.9, not older.
         assertEquals(ShaderDialect.UNIFORM_BLOCKS_330, ShaderDialect.forMinecraftVersion("1.21.10"));
     }
@@ -186,6 +192,8 @@ class ShaderDialectTest {
                 ShaderDialect.TEXT_VARIANTS.vertexShaderPath());
         assertEquals("assets/minecraft/shaders/core/text.vsh",
                 ShaderDialect.SEPARATE_OBJECTS.vertexShaderPath());
+        assertEquals("assets/minecraft/shaders/core/text.vsh",
+                ShaderDialect.FOG_AND_LIGHT_DEFINE.vertexShaderPath());
     }
 
     @ParameterizedTest
@@ -199,13 +207,88 @@ class ShaderDialectTest {
         assertTrue(vsh.contains("#else"), "the GUI variant needs its own vertexColor");
         assertTrue(vsh.contains("vertexColor = Color;"), "GUI text has no lightmap to sample");
         assertTrue(vsh.contains("sample_lightmap(Sampler2, UV2)"), "world text still does");
+        assertFalse(vsh.contains("AFFECTED_BY_FOG_AND_LIGHT"), "that define only exists from 26.4");
 
         // Guards must balance, or the shader will not parse at all.
         assertEquals(countOf(vsh, "#if "), countOf(vsh, "#endif"), "unbalanced preprocessor guards");
     }
 
+    @Test
+    void fogAndLightDefineTestsOnlyTheDefine26_4Sets() {
+        String vsh = vertex(ShaderDialect.FOG_AND_LIGHT_DEFINE);
+
+        // 26.4 never defines IS_GUI or IS_SEE_THROUGH. Testing for them makes every variant a world
+        // variant, which declares UV2 and Sampler2 in the GUI pipeline that provides neither.
+        assertFalse(vsh.contains("IS_GUI"), vsh);
+        assertFalse(vsh.contains("IS_SEE_THROUGH"), vsh);
+        assertEquals(0, countOf(vsh, "#if "), "a guard other than the 26.4 one slipped in");
+    }
+
+    /** Everything only the world text pipelines provide, or only world text computes. */
+    private static final List<String> WORLD_ONLY = List.of(
+            "UV2", "Sampler2", "sphericalVertexDistance", "cylindricalVertexDistance",
+            "fog.glsl", "sample_lightmap");
+
+    @ParameterizedTest
+    @EnumSource(value = ShaderDialect.class,
+            names = {"TEXT_VARIANTS", "SEPARATE_OBJECTS", "FOG_AND_LIGHT_DEFINE"})
+    void theGuiVariantUsesNothingTheGuiPipelineLacks(ShaderDialect dialect) {
+        String vsh = vertex(dialect);
+        Set<String> gui = dialect.fogAndLightDefine() ? Set.of() : Set.of("IS_GUI");
+        Set<String> world = dialect.fogAndLightDefine() ? Set.of("AFFECTED_BY_FOG_AND_LIGHT") : Set.of();
+
+        // The GUI pipeline has no UV2 and no lightmap. Naming either in the variant the client builds
+        // for it gets the shader rejected, and the HUD is GUI text.
+        String guiText = variant(vsh, gui);
+        for (String name : WORLD_ONLY) {
+            assertFalse(guiText.contains(name), dialect + " GUI variant still has " + name + ":\n" + guiText);
+        }
+        assertTrue(guiText.contains("vertexColor = Color;"), guiText);
+
+        String worldText = variant(vsh, world);
+        for (String name : WORLD_ONLY) {
+            assertTrue(worldText.contains(name), dialect + " world variant lost " + name + ":\n" + worldText);
+        }
+    }
+
     /**
-     * The interface of the vanilla 26.3 text vertex shader, declaration by declaration.
+     * The lines the client compiles for one variant, given the defines that variant gets. Handles the
+     * guard forms the generator writes: #ifdef, #if !defined(..) && ..., #else and #endif.
+     */
+    private static String variant(String vsh, Set<String> defines) {
+        StringBuilder out = new StringBuilder();
+        Deque<Boolean> conditions = new ArrayDeque<>();
+        for (String line : vsh.split("\n")) {
+            String directive = line.strip();
+            if (directive.startsWith("#ifdef ")) {
+                conditions.push(defines.contains(directive.substring("#ifdef ".length()).strip()));
+            } else if (directive.startsWith("#if ")) {
+                conditions.push(noneDefined(directive.substring("#if ".length()), defines));
+            } else if (directive.equals("#else")) {
+                conditions.push(!conditions.pop());
+            } else if (directive.equals("#endif")) {
+                conditions.pop();
+            } else if (!conditions.contains(false)) {
+                out.append(line).append('\n');
+            }
+        }
+        assertTrue(conditions.isEmpty(), "unbalanced preprocessor guards");
+        return out.toString();
+    }
+
+    private static boolean noneDefined(String condition, Set<String> defines) {
+        for (String term : condition.split("&&")) {
+            String name = term.strip().replaceAll("^!defined\\((\\w+)\\)$", "$1");
+            assertFalse(name.equals(term.strip()), "unexpected guard: " + condition);
+            if (defines.contains(name)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The interface of the vanilla 26.3 and 26.4 text vertex shader, declaration by declaration.
      *
      * The client's fragment shader reads these by location. A declaration numbered differently
      * sends its value to the wrong input, and text renders wrong or not at all.
@@ -220,9 +303,10 @@ class ShaderDialectTest {
             "layout(location = 2) out vec4 vertexColor;",
             "layout(location = 3) out vec2 texCoord0;");
 
-    @Test
-    void separateObjectsMatchTheClientsInterfaceExactly() {
-        String vsh = vertex(ShaderDialect.SEPARATE_OBJECTS);
+    @ParameterizedTest
+    @EnumSource(value = ShaderDialect.class, names = {"SEPARATE_OBJECTS", "FOG_AND_LIGHT_DEFINE"})
+    void separateObjectsMatchTheClientsInterfaceExactly(ShaderDialect dialect) {
+        String vsh = vertex(dialect);
         String[] lines = vsh.split("\n");
 
         assertEquals("#version 330", lines[0]);
