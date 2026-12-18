@@ -53,6 +53,18 @@ starter-hud: true
 # он действует сразу на все плагины.
 metrics: true
 
+# Check GitHub at startup and once a day for a newer HUDEngine release, and say
+# so in the console. A release is reported a day after it comes out, so the
+# other sites have it too. GitHub sees the request, as with any connection, and
+# the installed HUDEngine version; nothing else is sent.
+#
+# Проверять на GitHub при запуске и раз в сутки, не вышла ли новая версия
+# HUDEngine, и сообщать об этом в консоль. О версии сообщается через сутки после
+# выхода, чтобы она успела появиться и на остальных сайтах. GitHub видит сам
+# запрос, как при любом подключении, и установленную версию HUDEngine. Больше
+# ничего не передаётся.
+update-check: true
+
 # Hide vanilla HUD elements. Setting one to true hides it.
 #
 # A custom HUD usually draws its own health and hunger, and the vanilla ones

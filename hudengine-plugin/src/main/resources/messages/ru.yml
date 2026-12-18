@@ -48,6 +48,7 @@ console:
   export-refused: "pack.export-folder указывает внутрь папки HUDEngine ({path}). Запись туда смешала бы сгенерированные файлы с вашими собственными ассетами, поэтому экспорт пропущен."
   export-and-delivery: "Задан pack.export-folder, но resource-pack.delivery равен {mode}, и игроки получат HUD дважды. Поставьте delivery: none, пусть пак отправляет плагин, который его собирает."
   itemsadder-conflict: "В ItemsAdder включено: {settings}. Эти функции подменяют тот же текстовый шейдер, что и HUDEngine, поэтому один из двух перестанет работать. Выключите их в config.yml ItemsAdder."
+  update-available: "Вышла новая версия плагина — {latest} (у Вас сейчас {current}). Актуальная версия уже доступна на всех сайтах, где размещён HUDEngine, а также в GitHub-репозитории: {url}"
 
 pack:
   kick-default: "&cДля игры на этом сервере нужен наш пакет ресурсов.&f Примите его, чтобы играть."

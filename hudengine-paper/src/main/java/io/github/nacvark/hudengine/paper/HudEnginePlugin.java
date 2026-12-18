@@ -52,6 +52,8 @@ public final class HudEnginePlugin extends JavaPlugin {
     /** Where the last successful compile wrote the pack, so delivery can pick it up after a reload. */
     private Path lastPack;
 
+    private UpdateCheck updates;
+
     @Override
     public void onEnable() {
         log = new PluginLogger(getComponentLogger());
@@ -62,6 +64,7 @@ public final class HudEnginePlugin extends JavaPlugin {
             log.info(messages.plain("console.disabled"));
             return;
         }
+        applyUpdateCheck();
         // The TTF rasteriser goes through AWT, which must not try to reach a display on a server.
         System.setProperty("java.awt.headless", "true");
 
@@ -143,6 +146,12 @@ public final class HudEnginePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (updates != null) {
+            updates.stop();
+            // A plugin manager can enable this same instance again, and onEnable starts a check only
+            // when there is none.
+            updates = null;
+        }
         if (delivery != null) {
             delivery.stop();
         }
@@ -184,6 +193,7 @@ public final class HudEnginePlugin extends JavaPlugin {
     public List<Component> reload() {
         reloadConfig();
         messages.replaceWith(Messages.load(this, getConfig().getString("language", "en")));
+        applyUpdateCheck();
         if (compass != null) {
             applyCompassSettings();
         }
@@ -205,6 +215,17 @@ public final class HudEnginePlugin extends JavaPlugin {
         } catch (Exception e) {
             log.error(messages.plain("console.reload-failed"), e);
             return List.of(messages.prefixed("command.reload-error", "error", String.valueOf(e.getMessage())));
+        }
+    }
+
+    /** Starts or stops the daily update check to match update-check in config.yml. */
+    private void applyUpdateCheck() {
+        boolean wanted = getConfig().getBoolean("update-check", true);
+        if (wanted && updates == null) {
+            updates = UpdateCheck.start(this, log, messages);
+        } else if (!wanted && updates != null) {
+            updates.stop();
+            updates = null;
         }
     }
 
